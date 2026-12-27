@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#e9f6fb">
+<title>Wii World — Fan Game</title>
+<style>
+:root{--blue:#16b9e8;--deep:#078bbd;--ink:#52636c;--line:#c9dce5}
+*{box-sizing:border-box}body{margin:0;background:#eaf5fa;color:var(--ink);font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
+.view{display:none;min-height:100vh;padding:22px 4vw 100px;background:linear-gradient(135deg,#fbfeff,#e9f4f8)}
+.view.active{display:flex;flex-direction:column}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1100px;width:100%;margin:0 auto 12px}
+h1{font-size:clamp(30px,5vw,52px);font-weight:300;text-align:center;margin:12px 0;color:#63727a}
+h2{font-weight:400;margin:8px 0 14px}p{line-height:1.5}.muted{color:#8b9ca5}
+.menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;width:min(1050px,100%);margin:auto}
+.channel{height:clamp(100px,17vh,145px);border:5px solid #d1e0e7;border-radius:10px;background:linear-gradient(145deg,#fff,#e8f3f7);box-shadow:0 4px 12px #8caab533;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:.15s;overflow:hidden}
+.channel:hover,.channel:focus{outline:none;transform:scale(1.025);border-color:#54c9ed;box-shadow:0 7px 20px #50bfe955}
+.channel .ico{font-size:clamp(25px,4vw,45px);color:#00a8e8}.channel b{font-size:clamp(12px,1.8vw,19px);font-weight:400}.channel small{position:absolute;bottom:7px;color:#9aabb3;font-size:10px}
+.dock{position:fixed;bottom:0;left:0;width:100%;height:76px;background:linear-gradient(#f8fcfd,#dce8ed);border-top:2px solid #c4d4dc;display:flex;align-items:center;justify-content:space-between;padding:0 5vw;box-shadow:0 -4px 18px #8ca5b322;z-index:5}
+.round{border:2px solid #b6c7d0;border-radius:50%;width:49px;height:49px;background:linear-gradient(white,#dceaf0);font-size:20px;color:#00a8e8;cursor:pointer}
+.clock{text-align:center;font-size:23px}.clock small{display:block;font-size:11px;color:#93a2aa}
+.page{width:min(940px,100%);margin:auto;text-align:center}.btn{border:0;border-radius:28px;padding:12px 24px;background:linear-gradient(#21c5f5,#008ecb);color:white;font-size:16px;cursor:pointer;margin:5px;box-shadow:0 4px 12px #008ec533}.btn.alt{background:linear-gradient(#fff,#e2edf2);color:#5d727d;border:1px solid #b7cbd4;box-shadow:none}.btn:active{transform:scale(.97)}
+.tiles{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}.tile{width:min(280px,85vw);height:185px;border-radius:18px;border:3px solid #c5e4ef;background:linear-gradient(140deg,#fff,#d8f3fc);box-shadow:0 8px 25px #7eb8ca44;cursor:pointer;font-size:27px;color:#43839a}
+.arena{background:linear-gradient(#e4f7ff,#c3e8f5);border-radius:20px;padding:15px;box-shadow:inset 0 0 20px #fff;max-width:850px;margin:auto;width:100%}
+#lane{height:min(48vh,340px);min-height:240px;position:relative;overflow:hidden;background:linear-gradient(90deg,#ad7546,#e4bd82 12%,#d9ad70 88%,#9c6339);border:9px solid #f4e5cc;border-radius:12px}
+#lane:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 70px,#ffffff22 71px 73px)}
+.pin{position:absolute;bottom:60%;font-size:clamp(20px,4vw,29px);transform:translateX(-50%);transition:.4s}
+#ball{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:40px;transition:bottom .65s,left .25s}
+#tennisCourt{height:min(48vh,340px);min-height:240px;background:linear-gradient(#65b85c 0 48%,#378d48 49%);border:8px solid white;border-radius:12px;position:relative;overflow:hidden}
+.net{position:absolute;left:0;right:0;top:49%;border-top:5px solid white;box-shadow:0 3px 5px #245}
+.player{position:absolute;bottom:5%;font-size:44px}.player.you{left:18%}.player.cpu{right:18%;top:4%;bottom:auto}
+#tennisBall{font-size:30px;position:absolute;left:50%;top:65%;transition:.35s}
+#status{font-size:18px;min-height:28px;margin:10px}
+.mii-card{background:white;border:2px solid var(--line);border-radius:20px;padding:18px;max-width:460px;margin:auto;box-shadow:0 8px 20px #8caab533}
+.avatar{font-size:90px;background:#e4f7ff;border-radius:50%;width:140px;height:140px;display:grid;place-items:center;margin:10px auto}
+input,select{font-size:17px;padding:10px;border:1px solid #b8cbd4;border-radius:10px;background:#fff;color:#52636c;max-width:100%}
+.footer-note{font-size:12px;color:#91a1a9;margin-top:12px}
+@media(max-width:600px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.channel{height:102px}.view{padding:12px 10px 90px}.dock{height:68px}.clock{font-size:19px}}
+
+/* Control remoto por movimiento */
+.remote-launch{position:fixed;right:14px;top:14px;z-index:20;border:0;border-radius:24px;padding:11px 16px;background:#087fb5;color:#fff;font-weight:bold;box-shadow:0 3px 12px #2345}
+#remotePanel{display:none;position:fixed;inset:0;background:#102b3ddd;z-index:50;align-items:center;justify-content:center;padding:16px}
+#remotePanel.open{display:flex}.remote-card{background:#fff;border-radius:20px;padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 12px 40px #0005}
+#remoteQR{width:190px;height:190px;object-fit:contain;margin:10px auto;display:block;background:white}
+#remoteCode{font-size:23px;font-weight:bold;letter-spacing:2px;color:#087fb5;overflow-wrap:anywhere}
+#remotePointer{display:none;position:fixed;z-index:40;width:28px;height:28px;border:3px solid #ff3b30;border-radius:50%;box-shadow:0 0 0 3px #fff;background:#ff3b3033;pointer-events:none;transform:translate(-50%,-50%)}
+#phoneRemote{display:none;min-height:100vh;background:linear-gradient(#e8f8ff,#b9e8f7);padding:24px 18px;text-align:center;touch-action:pan-y}
+#phoneRemote button{border:0;border-radius:24px;padding:14px 22px;background:#078bbd;color:white;font-size:17px;margin:10px}
+@media(max-width:600px){.remote-launch{top:auto;bottom:82px;right:12px}}
+</style></head>
+<body>
+<button class="remote-launch" onclick="openRemote()">📱 Conectar celular</button>
+<div id="remotePointer"></div>
+<div id="remotePanel"><div class="remote-card"><h2>Conectar un celular</h2><p>Abre esta misma página en el computador mediante una dirección HTTPS. Luego escanea el QR con tu celular.</p><div id="remoteCode">Preparando conexión…</div><img id="remoteQR" alt="Código QR de conexión"/><p id="remoteHostStatus">Esperando conexión…</p><button class="btn alt" onclick="closeRemote()">Cerrar</button></div></div>
+<section id="phoneRemote"><h1>Wii Remote</h1><p id="phoneStatus">Conectando al computador…</p><div style="font-size:70px;margin:35px">📱</div><p>Mueve el celular para dirigir el puntero.</p><button onclick="enableMotion()">Activar movimiento</button><br><button onclick="phoneAction()">A / CLIC</button><p class="footer-note">Mantén el teléfono relativamente plano. Usa el botón A para lanzar o golpear.</p></section>
+<section id="home" class="view active">
+ <h1>Wii Menu</h1>
+ <div class="menu-grid">
+  <button class="channel" onclick="show('sports')"><span class="ico">◉</span><small>Canal Disco</small></button>
+  <button class="channel" onclick="show('mii')"><span class="ico">🙂</span><small>Canal Mii</small></button>
+  <button class="channel" onclick="notice('El álbum de fotos estará disponible en una próxima actualización.')"><span class="ico">▧</span><small>Canal Fotos</small></button>
+  <button class="channel" onclick="notice('Pronóstico de ejemplo: soleado ☀')"><span class="ico">☀</span><small>Canal Tiempo</small></button>
+  <button class="channel" onclick="notice('Canal Noticias — demostración')"><span class="ico">▤</span><small>Canal Noticias</small></button>
+  <button class="channel" onclick="notice('La Tienda Wii original cerró; este canal es decorativo.')"><span class="ico">🛍</span><small>Tienda Wii</small></button>
+  <button class="channel" onclick="show('sports')"><span class="ico">🎮</span><small>Wii Sports</small></button>
+  <button class="channel" onclick="notice('Canal en construcción')"><span class="ico">＋</span><small>Canal vacío</small></button>
+  <button class="channel" onclick="notice('Canal en construcción')"><span class="ico">＋</span><small>Canal vacío</small></button>
+  <button class="channel" onclick="notice('Canal en construcción')"><span class="ico">＋</span><small>Canal vacío</small></button>
+  <button class="channel" onclick="notice('Canal en construcción')"><span class="ico">＋</span><small>Canal vacío</small></button>
+  <button class="channel" onclick="notice('Canal en construcción')"><span class="ico">＋</span><small>Canal vacío</small></button>
+ </div>
+ <div class="dock"><button class="round" onclick="notice('Configuración de esta recreación')">Wii</button><div class="clock"><span id="time">--:--</span><small>Wii World · Recreación fan</small></div><button class="round" onclick="notice('Tablón de mensajes — próximamente')">✉</button></div>
+</section>
+<section id="sports" class="view"><div class="page"><h1>Wii Sports</h1><p>¡Elige tu deporte!</p><div class="tiles">
+<button class="tile" onclick="newBowling()">🎳<br>Bol os</button><button class="tile" onclick="newTennis()">🎾<br>Tenis</button>
+</div><p><button class="btn alt" onclick="show('home')">Volver al menú Wii</button></p><p class="footer-note">Esta recreación incluye minijuegos originales inspirados en los deportes de Wii Sports.</p></div></section>
+<section id="mii" class="view"><div class="page"><h1>Canal Mii</h1><div class="mii-card"><div class="avatar" id="avatar">🙂</div><p>Nombre de tu Mii</p><input id="miiName" maxlength="14" placeholder="Mi Mii"><p>Elige una cara</p><select id="face" onchange="updateMii()"><option>🙂</option><option>😎</option><option>🤓</option><option>😀</option><option>😺</option><option>🥸</option></select><p><button class="btn" onclick="saveMii()">Guardar Mii</button></p><p id="miiStatus" class="muted">Crea tu personaje.</p></div><p><button class="btn alt" onclick="show('home')">Volver</button></p></div></section>
+<section id="bowling" class="view"><div class="page"><h1>Wii Sports · Bolos</h1><div class="arena"><div id="lane"><div id="pins"></div><div id="ball">🔵</div></div><div id="status">Mueve el balón y pulsa LANZAR.</div><button class="btn" onclick="moveBall(-1)">←</button><button class="btn" onclick="moveBall(1)">→</button><button class="btn" onclick="roll()">LANZAR</button><p>Marcador: <b id="score">0</b> · Lanzamientos: <b id="throws">0</b>/10</p><button class="btn alt" onclick="newBowling()">Reiniciar</button><button class="btn alt" onclick="show('sports')">Salir</button></div><p class="footer-note">En PC usa ← y → para apuntar y espacio para lanzar. En móvil usa los botones.</p></div></section>
+<section id="tennis" class="view"><div class="page"><h1>Wii Sports · Tenis</h1><div class="arena"><div id="tennisCourt"><div class="net"></div><span class="player you">🏃</span><span class="player cpu">🧍</span><span id="tennisBall">🎾</span></div><div id="statusT">¡Pulsa GOLPEAR cuando se acerque la pelota!</div><button class="btn" onclick="hit()">GOLPEAR</button><button class="btn alt" onclick="newTennis()">Nueva partida</button><button class="btn alt" onclick="show('sports')">Salir</button><p>Puntos: <b id="points">0</b> · Rival: <b id="rival">0</b></p></div></div></section>
+<script>
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function notice(t){alert(t)}
+function tick(){document.getElementById('time').textContent=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})}tick();setInterval(tick,1000);
+function updateMii(){document.getElementById('avatar').textContent=document.getElementById('face').value}
+function saveMii(){let n=document.getElementById('miiName').value.trim()||'Mi Mii';document.getElementById('miiStatus').textContent='¡Mii '+n+' guardado en esta sesión!';}
+let aim=0,score=0,throws=0,standing=10,rolling=false;
+function newBowling(){aim=0;score=0;throws=0;standing=10;rolling=false;document.getElementById('score').textContent='0';document.getElementById('throws').textContent='0';document.getElementById('status').textContent='Mueve el balón y pulsa LANZAR.';document.getElementById('ball').style.left='50%';document.getElementById('ball').style.bottom='10px';drawPins();show('bowling')}
+function drawPins(){let p=document.getElementById('pins');p.innerHTML='';let spots=[[50,78],[45,70],[55,70],[40,62],[50,62],[60,62],[35,54],[45,54],[55,54],[65,54]];spots.forEach((s,i)=>{if(i<standing){let e=document.createElement('span');e.className='pin';e.textContent='🎳';e.style.left=s[0]+'%';e.style.bottom=s[1]+'%';p.appendChild(e)}})}
+function moveBall(n){if(rolling)return;aim=Math.max(-25,Math.min(25,aim+n*5));document.getElementById('ball').style.left=(50+aim)+'%'}
+function roll(){if(rolling||throws>=10)return;rolling=true;throws++;document.getElementById('throws').textContent=throws;let accuracy=Math.max(0,1-Math.abs(aim)/30);let fallen=Math.min(standing,Math.max(0,Math.round(Math.random()*4+accuracy*5-1)));let b=document.getElementById('ball');b.style.bottom='82%';setTimeout(()=>{standing-=fallen;score+=fallen;document.getElementById('score').textContent=score;drawPins();b.style.bottom='10px';document.getElementById('status').textContent=fallen===10?'¡STRIKE!':fallen?'¡Buen tiro! Derribaste '+fallen+' bolos.':'¡No derribaste ninguno!';if(standing===0&&throws<10){standing=10;setTimeout(drawPins,500)}if(throws>=10)document.getElementById('status').textContent+=' Partida terminada. Puntuación: '+score+'.';rolling=false;aim=0;b.style.left='50%'},650)}
+let pYou=0,pRival=0,ballTimer=null,ballX=50,ballY=65,serve=true;
+function newTennis(){pYou=0;pRival=0;document.getElementById('points').textContent=0;document.getElementById('rival').textContent=0;document.getElementById('statusT').textContent='¡La pelota viene hacia ti! Pulsa GOLPEAR.';ballX=50;ballY=65;positionBall();show('tennis');}
+function positionBall(){let b=document.getElementById('tennisBall');b.style.left=ballX+'%';b.style.top=ballY+'%'}
+function hit(){if(!document.getElementById('tennis').classList.contains('active'))return;let good=ballY>48&&ballY<90;if(good){pYou++;document.getElementById('statusT').textContent='¡Punto para ti! Buen golpe.'}else{pRival++;document.getElementById('statusT').textContent='¡Punto para el rival! Espera a que se acerque.'}document.getElementById('points').textContent=pYou;document.getElementById('rival').textContent=pRival;ballX=20+Math.random()*60;ballY=55+Math.random()*35;positionBall()}
+document.addEventListener('keydown',e=>{if(document.getElementById('bowling').classList.contains('active')){if(e.key==='ArrowLeft')moveBall(-1);if(e.key==='ArrowRight')moveBall(1);if(e.code==='Space'){e.preventDefault();roll()}}if(document.getElementById('tennis').classList.contains('active')&&e.code==='Space'){e.preventDefault();hit()}});
+
+// Wii Remote por conexión de datos PeerJS. Ambos dispositivos deben abrir esta página HTTPS.
+let remotePeer=null, remoteConn=null, remoteIsPhone=false, phoneX=0, phoneY=0, motionReady=false;
+function isPhoneMode(){return new URLSearchParams(location.search).has('remote')}
+function openRemote(){
+ if(!window.Peer){alert('No se pudo cargar el servicio de conexión. Revisa tu internet y recarga la página.');return}
+ document.getElementById('remotePanel').classList.add('open');
+ document.getElementById('remoteHostStatus').textContent='Creando conexión segura…';
+ if(remotePeer){document.getElementById('remoteHostStatus').textContent='Código listo. Esperando el celular…';return}
+ remotePeer=new Peer();
+ remotePeer.on('open',id=>{
+  document.getElementById('remoteCode').textContent=id;
+  const base=location.origin+location.pathname;
+  if(location.protocol!=='https:' && location.hostname!=='localhost'){
+   document.getElementById('remoteHostStatus').textContent='Para conectar el celular, publica este HTML en una página HTTPS (por ejemplo GitHub Pages). Un archivo abierto como file:// no se puede compartir por QR.';
+   document.getElementById('remoteQR').style.display='none';return;
+  }
+  const join=base+'?remote='+encodeURIComponent(id);
+  document.getElementById('remoteQR').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(join);
+  document.getElementById('remoteQR').style.display='block';
+  document.getElementById('remoteHostStatus').textContent='Escanea el QR. Ambos dispositivos deben estar conectados a internet.';
+ });
+ remotePeer.on('connection',conn=>{remoteConn=conn;conn.on('open',()=>document.getElementById('remoteHostStatus').textContent='¡Celular conectado! Mueve el teléfono.');conn.on('data',data=>{if(data.type==='move')moveRemotePointer(data.x,data.y);if(data.type==='action')remoteAction()});conn.on('close',()=>document.getElementById('remoteHostStatus').textContent='Celular desconectado.')});
+ remotePeer.on('error',e=>document.getElementById('remoteHostStatus').textContent='Error de conexión: '+e.type);
+}
+function closeRemote(){document.getElementById('remotePanel').classList.remove('open')}
+function moveRemotePointer(x,y){
+ const px=Math.max(0,Math.min(1,x)),py=Math.max(0,Math.min(1,y));
+ const el=document.getElementById('remotePointer');el.style.display='block';el.style.left=(px*innerWidth)+'px';el.style.top=(py*innerHeight)+'px';
+ if(document.getElementById('bowling').classList.contains('active')){aim=Math.round((px-.5)*50);document.getElementById('ball').style.left=(50+aim)+'%'}
+ if(document.getElementById('tennis').classList.contains('active')){let r=document.getElementById('tennisCourt').getBoundingClientRect();let b=document.getElementById('tennisBall');b.style.left=Math.max(0,Math.min(100,((px*innerWidth-r.left)/r.width)*100))+'%';b.style.top=Math.max(0,Math.min(100,((py*innerHeight-r.top)/r.height)*100))+'%'}
+}
+function remoteAction(){if(document.getElementById('bowling').classList.contains('active'))roll();else if(document.getElementById('tennis').classList.contains('active'))hit()}
+function phoneAction(){if(remoteConn&&remoteConn.open)remoteConn.send({type:'action'})}
+function enableMotion(){
+ const start=()=>{window.addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)return;let x=Math.max(0,Math.min(1,.5+e.gamma/70));let y=Math.max(0,Math.min(1,.5+(e.beta-20)/90));if(remoteConn&&remoteConn.open)remoteConn.send({type:'move',x,y})});motionReady=true;document.getElementById('phoneStatus').textContent='Movimiento activado. ¡Celular conectado!'};
+ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().then(v=>{if(v==='granted')start();else document.getElementById('phoneStatus').textContent='Permiso de movimiento denegado.'}).catch(()=>document.getElementById('phoneStatus').textContent='No se pudo activar el sensor.')}else start();
+}
+function startPhoneRemote(){
+ remoteIsPhone=true;document.querySelectorAll('.view,.remote-launch').forEach(e=>e.style.display='none');document.getElementById('phoneRemote').style.display='block';
+ const id=new URLSearchParams(location.search).get('remote');
+ if(!id||!window.Peer){document.getElementById('phoneStatus').textContent='No se encontró el código de conexión.';return}
+ remotePeer=new Peer();remotePeer.on('open',()=>{remoteConn=remotePeer.connect(id);remoteConn.on('open',()=>document.getElementById('phoneStatus').textContent='Conectado. Pulsa Activar movimiento.');remoteConn.on('error',()=>document.getElementById('phoneStatus').textContent='No se pudo conectar. Comprueba el código e inténtalo otra vez.')});remotePeer.on('error',()=>document.getElementById('phoneStatus').textContent='Error de conexión. Recarga la página.');
+}
+window.addEventListener('load',()=>{if(isPhoneMode())startPhoneRemote()});
+
+</script><script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script></body></html>
